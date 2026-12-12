@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">LinguaLab</string>
+    <string name="auth_headline">مختبر الإنجليزية العلمي</string>
+    <string name="auth_subheadline">نظّم دراستك ومصادرك على المهارات الأربع وفق أحدث أبحاث اكتساب اللغة</string>
+    <string name="auth_sign_in_google">تسجيل الدخول عبر Google</string>
+    <string name="nav_today">خطة اليوم</string>
+    <string name="nav_resources">المهارات والمصادر</string>
+    <string name="nav_review">المراجعة</string>
+    <string name="nav_research">الأبحاث</string>
+    <string name="skill_reading">القراءة</string>
+    <string name="skill_listening">الاستماع</string>
+    <string name="skill_speaking">التحدث</string>
+    <string name="skill_writing">الكتابة</string>
+    <string name="cd_hero_study">رسم توضيحي لمكتب دراسة اللغة الإنجليزية</string>
+    <string name="cd_research_banner">رسم توضيحي للأعمدة الأربعة لتعلم اللغة</string>
+    <string name="cd_empty_flashcards">لا توجد بطاقات مستحقة للمراجعة الآن</string>
+</resources>

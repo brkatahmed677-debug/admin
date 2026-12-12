@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated learner profile and daily study target.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name."
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1-A2", "B1-B2", "C1-C2"],
+          "description": "Current target CEFR English proficiency level."
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "description": "Daily English study goal in minutes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "cefrLevel", "dailyGoalMinutes", "createdAt", "updatedAt"]
+    },
+    "SkillGoal": {
+      "title": "SkillGoal",
+      "description": "Per-skill progress and weekly goal for Reading, Listening, Speaking, and Writing.",
+      "type": "object",
+      "properties": {
+        "skillType": {
+          "type": "string",
+          "enum": ["READING", "LISTENING", "SPEAKING", "WRITING"],
+          "description": "Core English skill category."
+        },
+        "weeklyTargetMinutes": {
+          "type": "integer",
+          "description": "Weekly study target in minutes for this skill."
+        },
+        "loggedMinutes": {
+          "type": "integer",
+          "description": "Total logged study minutes for this skill."
+        },
+        "completedResourcesCount": {
+          "type": "integer",
+          "description": "Number of completed learning resources for this skill."
+        },
+        "sessionsCount": {
+          "type": "integer",
+          "description": "Total study sessions completed for this skill."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["skillType", "weeklyTargetMinutes", "loggedMinutes", "completedResourcesCount", "sessionsCount", "createdAt", "updatedAt"]
+    },
+    "StudyResource": {
+      "title": "StudyResource",
+      "description": "English learning resource categorized by core skill, CEFR level, and research method.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Resource title."
+        },
+        "url": {
+          "type": "string",
+          "description": "Resource web URL or reference link."
+        },
+        "skillType": {
+          "type": "string",
+          "enum": ["READING", "LISTENING", "SPEAKING", "WRITING"],
+          "description": "Primary skill category."
+        },
+        "researchMethod": {
+          "type": "string",
+          "enum": [
+            "COMPREHENSIBLE_INPUT",
+            "EXTENSIVE_READING",
+            "NARROW_LISTENING",
+            "SHADOWING",
+            "OUTPUT_HYPOTHESIS",
+            "FLUENCY_432",
+            "ACTIVE_RECALL",
+            "SENTENCE_MINING"
+          ],
+          "description": "Language acquisition study method backing this resource."
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1-A2", "B1-B2", "C1-C2"],
+          "description": "Recommended CEFR range."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SAVED", "IN_PROGRESS", "COMPLETED"],
+          "description": "Learner progress status for this resource."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Personal study notes or rationale."
+        },
+        "minutesSpent": {
+          "type": "integer",
+          "description": "Minutes logged studying this resource."
+        },
+        "curatedFlag": {
+          "type": "boolean",
+          "description": "Whether the resource came from the built-in research catalog."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["WEB_LINK", "PDF_BOOK", "AUDIOBOOK", "COMIC", "EBOOK"],
+          "description": "Format of the learning resource (Web link, PDF book, Audiobook, Comic, Ebook)."
+        },
+        "localUri": {
+          "type": "string",
+          "description": "Optional device SAF content URI for locally attached PDF, comic, or audiobook."
+        },
+        "currentUnit": {
+          "type": "integer",
+          "description": "Current progress unit (page, chapter, or minute)."
+        },
+        "totalUnits": {
+          "type": "integer",
+          "description": "Total units (pages, chapters, or minutes)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["title", "url", "skillType", "researchMethod", "cefrLevel", "status", "notes", "minutesSpent", "curatedFlag", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Completed English study session mapped to a core skill and Paul Nation research strand.",
+      "type": "object",
+      "properties": {
+        "skillType": {
+          "type": "string",
+          "enum": ["READING", "LISTENING", "SPEAKING", "WRITING"],
+          "description": "Practiced skill."
+        },
+        "strandType": {
+          "type": "string",
+          "enum": ["MEANING_INPUT", "MEANING_OUTPUT", "LANGUAGE_FOCUSED", "FLUENCY"],
+          "description": "Paul Nation Four Strands classification."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Duration of the study session in minutes."
+        },
+        "resourceTitle": {
+          "type": "string",
+          "description": "Optional resource practiced during the session."
+        },
+        "takeaway": {
+          "type": "string",
+          "description": "Learner reflection or key phrase learned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["skillType", "strandType", "durationMinutes", "resourceTitle", "takeaway", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Spaced repetition active-recall flashcard based on Ebbinghaus SM-2 scheduling.",
+      "type": "object",
+      "properties": {
+        "frontEnglish": {
+          "type": "string",
+          "description": "English word, collocation, or phrase."
+        },
+        "backArabic": {
+          "type": "string",
+          "description": "Arabic meaning or explanation."
+        },
+        "exampleSentence": {
+          "type": "string",
+          "description": "Contextual English example sentence."
+        },
+        "skillType": {
+          "type": "string",
+          "enum": ["READING", "LISTENING", "SPEAKING", "WRITING"],
+          "description": "Associated English skill."
+        },
+        "intervalDays": {
+          "type": "integer",
+          "description": "Current SRS interval in days."
+        },
+        "repetitions": {
+          "type": "integer",
+          "description": "Consecutive successful reviews."
+        },
+        "easeFactor": {
+          "type": "number",
+          "description": "SM-2 ease factor."
+        },
+        "nextReviewEpochMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when card is next due."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["frontEnglish", "backArabic", "exampleSentence", "skillType", "intervalDays", "repetitions", "easeFactor", "nextReviewEpochMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user study profile and daily goal settings."
+    },
+    "/users/{userId}/skillGoals/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillGoal" },
+      "description": "Per-skill progress metrics and weekly minute targets for Reading, Listening, Speaking, and Writing."
+    },
+    "/users/{userId}/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/StudyResource" },
+      "description": "User's categorized English learning resources and completion state."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Chronological log of completed study sessions across the 4 skills and 4 research strands."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Spaced repetition active recall flashcards."
+    }
+  }
+}

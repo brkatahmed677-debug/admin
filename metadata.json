@@ -1,0 +1,8 @@
+{
+  "name": "Lingua en",
+  "description": "تطبيق لتنظيم دراسة اللغة الإنجليزية مع مصادر موثوقة وخطط مبنية على أبحاث اكتساب اللغة (المُدخل المفهوم، التكرار المتباعد، الأرباع الأربعة لبول نيشن، والاسترجاع النشط).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

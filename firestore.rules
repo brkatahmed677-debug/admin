@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny everything not explicitly matched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSkill(skill) {
+      return skill in ['READING', 'LISTENING', 'SPEAKING', 'WRITING'];
+    }
+
+    function isValidCefr(level) {
+      return level in ['A1-A2', 'B1-B2', 'C1-C2'];
+    }
+
+    function isValidStrand(strand) {
+      return strand in ['MEANING_INPUT', 'MEANING_OUTPUT', 'LANGUAGE_FOCUSED', 'FLUENCY'];
+    }
+
+    function isValidResearchMethod(method) {
+      return method in [
+        'COMPREHENSIBLE_INPUT',
+        'EXTENSIVE_READING',
+        'NARROW_LISTENING',
+        'SHADOWING',
+        'OUTPUT_HYPOTHESIS',
+        'FLUENCY_432',
+        'ACTIVE_RECALL',
+        'SENTENCE_MINING'
+      ];
+    }
+
+    function isValidResourceStatus(status) {
+      return status in ['SAVED', 'IN_PROGRESS', 'COMPLETED'];
+    }
+
+    function isValidMediaType(mediaType) {
+      return mediaType in ['WEB_LINK', 'PDF_BOOK', 'AUDIOBOOK', 'COMIC', 'EBOOK'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validation helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidCefr(data.cefrLevel) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 360 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSkillGoal(data, skillId) {
+      return isValidSkill(data.skillType) &&
+             ((skillId == 'reading' && data.skillType == 'READING') ||
+              (skillId == 'listening' && data.skillType == 'LISTENING') ||
+              (skillId == 'speaking' && data.skillType == 'SPEAKING') ||
+              (skillId == 'writing' && data.skillType == 'WRITING')) &&
+             data.weeklyTargetMinutes is int && data.weeklyTargetMinutes >= 10 && data.weeklyTargetMinutes <= 2000 &&
+             data.loggedMinutes is int && data.loggedMinutes >= 0 && data.loggedMinutes <= 100000 &&
+             data.completedResourcesCount is int && data.completedResourcesCount >= 0 && data.completedResourcesCount <= 10000 &&
+             data.sessionsCount is int && data.sessionsCount >= 0 && data.sessionsCount <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyResource(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.url is string && data.url.size() <= 500 &&
+             isValidSkill(data.skillType) &&
+             isValidResearchMethod(data.researchMethod) &&
+             isValidCefr(data.cefrLevel) &&
+             isValidResourceStatus(data.status) &&
+             data.notes is string && data.notes.size() <= 600 &&
+             data.minutesSpent is int && data.minutesSpent >= 0 && data.minutesSpent <= 100000 &&
+             data.curatedFlag is bool &&
+             (!('mediaType' in data) || isValidMediaType(data.mediaType)) &&
+             (!('localUri' in data) || (data.localUri is string && data.localUri.size() <= 600)) &&
+             (!('currentUnit' in data) || (data.currentUnit is int && data.currentUnit >= 0 && data.currentUnit <= 100000)) &&
+             (!('totalUnits' in data) || (data.totalUnits is int && data.totalUnits >= 0 && data.totalUnits <= 100000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudySession(data) {
+      return isValidSkill(data.skillType) &&
+             isValidStrand(data.strandType) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360 &&
+             data.resourceTitle is string && data.resourceTitle.size() <= 120 &&
+             data.takeaway is string && data.takeaway.size() <= 400 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data) {
+      return data.frontEnglish is string && data.frontEnglish.size() >= 1 && data.frontEnglish.size() <= 160 &&
+             data.backArabic is string && data.backArabic.size() >= 1 && data.backArabic.size() <= 240 &&
+             data.exampleSentence is string && data.exampleSentence.size() <= 300 &&
+             isValidSkill(data.skillType) &&
+             data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650 &&
+             data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 1000 &&
+             data.easeFactor is number && data.easeFactor >= 1.3 && data.easeFactor <= 4.0 &&
+             data.nextReviewEpochMs is int && data.nextReviewEpochMs >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'cefrLevel', 'dailyGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'cefrLevel', 'dailyGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'cefrLevel', 'dailyGoalMinutes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /skillGoals/{skillId} {
+        allow get: if isOwner(userId) && isValidId(skillId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(skillId) &&
+                         incoming().keys().hasAll(['skillType', 'weeklyTargetMinutes', 'loggedMinutes', 'completedResourcesCount', 'sessionsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['skillType', 'weeklyTargetMinutes', 'loggedMinutes', 'completedResourcesCount', 'sessionsCount', 'createdAt', 'updatedAt']) &&
+                         isValidSkillGoal(incoming(), skillId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(skillId) &&
+                         isValidSkillGoal(incoming(), skillId) &&
+                         incoming().skillType == existing().skillType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['weeklyTargetMinutes', 'loggedMinutes', 'completedResourcesCount', 'sessionsCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(skillId);
+      }
+
+      match /resources/{resourceId} {
+        allow get: if isOwner(userId) && isValidId(resourceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resourceId) &&
+                         incoming().keys().hasAll(['title', 'url', 'skillType', 'researchMethod', 'cefrLevel', 'status', 'notes', 'minutesSpent', 'curatedFlag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'url', 'skillType', 'researchMethod', 'cefrLevel', 'status', 'notes', 'minutesSpent', 'curatedFlag', 'mediaType', 'localUri', 'currentUnit', 'totalUnits', 'createdAt', 'updatedAt']) &&
+                         isValidStudyResource(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(resourceId) &&
+                         isValidStudyResource(incoming()) &&
+                         incoming().curatedFlag == existing().curatedFlag &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'skillType', 'researchMethod', 'cefrLevel', 'status', 'notes', 'minutesSpent', 'mediaType', 'localUri', 'currentUnit', 'totalUnits', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(resourceId);
+      }
+
+      match /studySessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll(['skillType', 'strandType', 'durationMinutes', 'resourceTitle', 'takeaway', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['skillType', 'strandType', 'durationMinutes', 'resourceTitle', 'takeaway', 'createdAt', 'updatedAt']) &&
+                         isValidStudySession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidStudySession(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['skillType', 'strandType', 'durationMinutes', 'resourceTitle', 'takeaway', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /flashcards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll(['frontEnglish', 'backArabic', 'exampleSentence', 'skillType', 'intervalDays', 'repetitions', 'easeFactor', 'nextReviewEpochMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['frontEnglish', 'backArabic', 'exampleSentence', 'skillType', 'intervalDays', 'repetitions', 'easeFactor', 'nextReviewEpochMs', 'createdAt', 'updatedAt']) &&
+                         isValidFlashcard(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         isValidFlashcard(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['frontEnglish', 'backArabic', 'exampleSentence', 'skillType', 'intervalDays', 'repetitions', 'easeFactor', 'nextReviewEpochMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+    }
+  }
+}
